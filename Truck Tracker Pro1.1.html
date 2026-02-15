@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Truck Tracker Pro</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --primary: #2563eb; --primary-dark: #1d4ed8; --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --gray-50: #f9fafb; --gray-100: #f3f4f6; --gray-200: #e5e7eb; --gray-300: #d1d5db; --gray-400: #9ca3af; --gray-500: #6b7280; --gray-600: #4b5563; --gray-700: #374151; --gray-800: #1f2937; --gray-900: #111827; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--gray-100); color: var(--gray-800); min-height: 100vh; padding-bottom: 80px; }
+        .header { background: var(--primary); color: white; padding: 20px; padding-top: 30px; position: sticky; top: 0; z-index: 100; }
+        .header-content { display: flex; justify-content: space-between; align-items: flex-start; }
+        .header-left h1 { font-size: 1.5rem; font-weight: 600; }
+        .header-left p { font-size: 0.875rem; opacity: 0.9; }
+        .week-indicator { text-align: right; }
+        .week-number { font-size: 1.5rem; font-weight: 700; color: #fbbf24; }
+        .week-label { font-size: 0.75rem; opacity: 0.9; }
+        .week-days { display: flex; gap: 4px; margin-top: 8px; justify-content: flex-end; }
+        .week-day { font-size: 0.65rem; padding: 4px 6px; border-radius: 4px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); cursor: pointer; }
+        .week-day.today { background: #fbbf24; color: #1f2937; font-weight: 600; }
+        .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+        .card { background: white; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .card-title { font-size: 1rem; font-weight: 600; margin-bottom: 12px; color: var(--gray-700); }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 0.875rem; font-weight: 500; color: var(--gray-600); margin-bottom: 6px; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 1rem; background: white; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-outline { background: transparent; border: 2px solid var(--gray-200); color: var(--gray-600); }
+        .btn-small { width: auto; padding: 8px 16px; font-size: 0.875rem; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .stat-card { background: var(--gray-50); border-radius: 8px; padding: 12px; text-align: center; }
+        .stat-value { font-size: 1.5rem; font-weight: 700; color: var(--gray-800); }
+        .stat-label { font-size: 0.75rem; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-card.success .stat-value { color: var(--success); }
+        .stat-card.warning .stat-value { color: var(--warning); }
+        .cargo-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--gray-50); border-radius: 8px; margin-bottom: 8px; }
+        .cargo-info { flex: 1; }
+        .cargo-name { font-weight: 600; color: var(--gray-800); }
+        .cargo-details { font-size: 0.75rem; color: var(--gray-500); }
+        .cargo-price { font-weight: 700; color: var(--success); }
+        .tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 500; }
+        .tag-live { background: #fef3c7; color: #92400e; }
+        .tag-drop { background: #d1fae5; color: #065f46; }
+        .tag-local { background: #dbeafe; color: #1e40af; }
+        .tag-orlando { background: #ede9fe; color: #5b21b6; }
+        .tag-tampa { background: #fce7f3; color: #9d174d; }
+        .log-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--gray-50); border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+        .log-item:active { background: var(--gray-200); transform: scale(0.98); }
+        .log-item:hover { background: var(--gray-100); }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid var(--gray-200); z-index: 100; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; padding: 8px 16px; color: var(--gray-400); text-decoration: none; font-size: 0.75rem; transition: color 0.2s; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item svg { width: 24px; height: 24px; margin-bottom: 4px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .report-section { margin-bottom: 24px; }
+        .report-title { font-size: 1rem; font-weight: 600; color: var(--gray-700); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--gray-200); }
+        .comparison-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--gray-100); }
+        .diff-positive { color: var(--success); }
+        .diff-negative { color: var(--danger); }
+        .delete-btn { background: none; border: none; color: var(--danger); cursor: pointer; padding: 4px 8px; }
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--gray-500); }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 16px; padding: 24px; width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-title { font-size: 1.25rem; font-weight: 600; }
+        .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--gray-400); }
+        .today-summary { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+        .today-summary .stat-value { color: white; }
+        .today-summary .stat-label { color: rgba(255,255,255,0.8); }
+        .today-summary .stat-card { background: rgba(255,255,255,0.1); }
+        .scroll-list { max-height: 400px; overflow-y: auto; }
+        .action-buttons { display: flex; gap: 8px; }
+        .action-buttons .btn-small { flex: 1; }
+        .search-container { position: relative; margin-bottom: 12px; }
+        .search-input { width: 100%; padding: 12px 40px 12px 12px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 1rem; background: white; }
+        .search-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        .search-clear { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 1.25rem; color: var(--gray-400); cursor: pointer; }
+        .results-count { font-size: 0.75rem; color: var(--gray-500); margin-bottom: 8px; }
+        @media (max-width: 400px) { .grid-2 { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <h1>Truck Tracker Pro</h1>
+                <p id="currentDate">Cargando...</p>
+            </div>
+            <div class="week-indicator">
+                <div class="week-number" id="weekNumber">Semana 0</div>
+                <div class="week-label">del año</div>
+                <div class="week-days" id="weekDays"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="tab-dashboard" class="tab-content active">
+            <div class="today-summary">
+                <h3 style="margin-bottom: 16px;">Resumen de Hoy</h3>
+                <div class="grid-2">
+                    <div class="stat-card"><div class="stat-value" id="todayMiles">0</div><div class="stat-label">Millas</div></div>
+                    <div class="stat-card"><div class="stat-value" id="todayFuel">$0</div><div class="stat-label">Combustible</div></div>
+                    <div class="stat-card"><div class="stat-value" id="todayEarnings">$0</div><div class="stat-label">Ganado</div></div>
+                    <div class="stat-card"><div class="stat-value" id="todayProfit">$0</div><div class="stat-label">Ganancia Neta</div></div>
+                </div>
+            </div>
+            <div class="card">
+                <h4 class="card-title">Registrar Trabajo Hoy</h4>
+                <div class="grid-2">
+                    <div class="form-group"><label>Millaje Inicial</label><input type="number" id="startMiles" placeholder="0"></div>
+                    <div class="form-group"><label>Millaje Final</label><input type="number" id="endMiles" placeholder="0"></div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group"><label>Precio Diesel ($/gal)</label><input type="number" step="0.01" id="dieselPrice" placeholder="3.50"></div>
+                    <div class="form-group"><label>Galones Cargados</label><input type="number" step="0.01" id="gallonsUsed" placeholder="0"></div>
+                </div>
+                <div class="form-group">
+                    <label>Seleccionar Carga(s)</label>
+                    <div id="todayLoads" class="scroll-list"></div>
+                    <button class="btn btn-outline btn-small" onclick="addTodayLoad()" style="margin-top: 8px;">+ Agregar Carga</button>
+                </div>
+                <div class="form-group" id="deductionsGroup" style="display: none;">
+                    <label>Deducciones del Lunes ($) <small style="color: var(--danger);">(Seguro, fondo, etc.)</small></label>
+                    <input type="number" id="mondayDeductions" placeholder="0" step="0.01">
+                </div>
+                <button id="saveTodayBtn" class="btn btn-primary">Guardar Registro</button>
+            </div>
+            <div class="card">
+                <h4 class="card-title">Estimado vs Real</h4>
+                <div id="comparisonResult"><div class="empty-state"><p>Completa un registro para ver la comparación</p></div></div>
+            </div>
+            <div class="card">
+                <h4 class="card-title">Registros de Hoy</h4>
+                <div id="todayLogs"><div class="empty-state"><p>No hay registros hoy</p></div></div>
+                <button class="btn btn-outline btn-small" onclick="renderTodayLogs(); updateTodaySummary();" style="margin-top: 8px;">Actualizar/Refrescar</button>
+            </div>
+        </div>
+
+        <div id="tab-cargas" class="tab-content">
+            <div class="card">
+                <h4 class="card-title">Nueva Carga</h4>
+                <div class="form-group"><label>Nickname</label><input type="text" id="newCargoName" placeholder="Ej: Electrolux..."></div>
+                <div class="grid-2">
+                    <div class="form-group"><label>Tipo</label><select id="newCargoType"><option value="live">Live</option><option value="drop">Drop & Hook</option></select></div>
+                    <div class="form-group"><label>Ruta</label><select id="newCargoRoute"><option value="Orlando">Orlando</option><option value="Tampa">Tampa</option><option value="Plant City">Plant City</option><option value="Local">Local</option><option value="Palatka">Palatka</option></select></div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group"><label>Pago ($)</label><input type="number" id="newCargoPay" placeholder="525"></div>
+                    <div class="form-group"><label>Millas</label><input type="number" id="newCargoMiles" placeholder="360"></div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group"><label>Peso (lbs)</label><input type="number" id="newCargoWeight" placeholder="10000"></div>
+                    <div class="form-group"><label>MPG</label><input type="number" step="0.1" id="newCargoMPG" placeholder="7.0"></div>
+                </div>
+                <button class="btn btn-success" onclick="addNewCargo()">Agregar Carga</button>
+            </div>
+            <div class="card">
+                <h4 class="card-title">Cargas Guardadas</h4>
+                <div class="search-container">
+                    <input type="text" id="cargoSearch" class="search-input" placeholder="Buscar carga..." oninput="filterCargos()">
+                    <button class="search-clear" onclick="clearCargoSearch()">×</button>
+                </div>
+                <div id="resultsCount" class="results-count"></div>
+                <div id="savedCargos" class="scroll-list"></div>
+            </div>
+        </div>
+
+        <div id="tab-calculator" class="tab-content">
+            <div class="card">
+                <h4 class="card-title">Estimador de Viaje</h4>
+                <div class="form-group">
+                    <label>Seleccionar Carga(s)</label>
+                    <div id="calcLoads" class="scroll-list" style="max-height: 200px;"></div>
+                    <button class="btn btn-outline btn-small" onclick="addCalcLoad()" style="margin-top: 8px;">+ Agregar Carga</button>
+                </div>
+                <div class="form-group"><label>Precio Diesel ($/gal)</label><input type="number" step="0.01" id="calcDieselPrice" placeholder="3.50" oninput="calculateEstimate()"></div>
+                <button class="btn btn-primary" onclick="calculateEstimate()">Calcular Estimado</button>
+            </div>
+            <div class="card" id="estimateResults" style="display: none;">
+                <h4 class="card-title">Resultados Estimados</h4>
+                <div class="grid-2">
+                    <div class="stat-card"><div class="stat-value" id="estTotalMiles">0</div><div class="stat-label">Total Millas</div></div>
+                    <div class="stat-card"><div class="stat-value" id="estTotalPay">$0</div><div class="stat-label">Pago Total</div></div>
+                    <div class="stat-card"><div class="stat-value" id="estFuelCost">$0</div><div class="stat-label">Costo Diesel</div></div>
+                    <div class="stat-card"><div class="stat-value" id="estProfit">$0</div><div class="stat-label">Ganancia Est.</div></div>
+                </div>
+                <div style="margin-top: 16px;"><div class="stat-card"><div class="stat-value" id="estMPG">0</div><div class="stat-label">MPG Promedio</div></div></div>
+            </div>
+        </div>
+
+        <div id="tab-reports" class="tab-content">
+            <div class="card">
+                <h4 class="card-title">Informes</h4>
+                <div class="grid-2">
+                    <button class="btn btn-primary btn-small" onclick="showReport('day')">Hoy</button>
+                    <button class="btn btn-outline btn-small" onclick="showReport('week')">Esta Semana</button>
+                    <button class="btn btn-outline btn-small" onclick="showReport('month')">Este Mes</button>
+                    <button class="btn btn-outline btn-small" onclick="showReport('year')">Este Año</button>
+                </div>
+            </div>
+            <div class="card">
+                <h4 class="card-title" id="reportTitle">Informe</h4>
+                <div id="reportContent"><div class="empty-state"><p>Selecciona un período para ver el informe</p></div></div>
+            </div>
+        </div>
+
+        <div id="tab-settings" class="tab-content">
+            <div class="card">
+                <h4 class="card-title">Configuración</h4>
+                <div class="form-group"><label>Consumo Diesel Promedio (MPG)</label><input type="number" step="0.1" id="defaultMPG" value="7"></div>
+                <div class="form-group"><label>Precio Diesel Predeterminado ($/gal)</label><input type="number" step="0.01" id="defaultDieselPrice" value="3.50"></div>
+                <div class="form-group"><label>Deducciones del Lunes ($) </label><input type="number" step="0.01" id="defaultMondayDeductions" value="0"></div>
+                <button class="btn btn-primary" onclick="saveSettings()">Guardar Cambios</button>
+                <button class="btn btn-primary" onclick="exportData()" style="margin-top: 8px;">Exportar Datos</button>
+                <button class="btn btn-danger" onclick="clearAllData()" style="margin-top: 8px;">Borrar Todo</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="#" class="nav-item active" onclick="switchTab('dashboard', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>Inicio</a>
+        <a href="#" class="nav-item" onclick="switchTab('cargas', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>Cargas</a>
+        <a href="#" class="nav-item" onclick="switchTab('calculator', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="10" x2="10" y2="10"></line><line x1="14" y1="10" x2="16" y2="10"></line><line x1="8" y1="14" x2="10" y2="14"></line><line x1="14" y1="14" x2="16" y2="14"></line><line x1="8" y1="18" x2="16" y2="18"></line></svg>Calculadora</a>
+        <a href="#" class="nav-item" onclick="switchTab('reports', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>Informes</a>
+        <a href="#" class="nav-item" onclick="switchTab('settings', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82-.33l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>Ajustes</a>
+    </nav>
+
+    <div id="loadModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3 class="modal-title">Seleccionar Carga</h3><button class="modal-close" onclick="closeModal()">×</button></div>
+            <div id="modalLoadList" class="scroll-list"></div>
+        </div>
+    </div>
+
+    <div id="dayRecordsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3 class="modal-title" id="dayRecordsTitle">Registros</h3><button class="modal-close" onclick="closeDayRecordsModal()">×</button></div>
+            <div id="dayRecordsList" class="scroll-list"></div>
+        </div>
+    </div>
+
+    <div id="logOptionsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3 class="modal-title" id="logOptionsTitle">Opciones de Registro</h3><button class="modal-close" onclick="closeLogOptionsModal()">×</button></div>
+            <div id="logOptionsList" class="scroll-list"></div>
+        </div>
+    </div>
+
+    <!-- Modal para editar carga -->
+    <div id="editCargoModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Editar Carga</h3>
+                <button class="modal-close" onclick="closeEditCargoModal()">×</button>
+            </div>
+            <input type="hidden" id="editCargoId">
+            <div class="form-group">
+                <label>Nickname</label>
+                <input type="text" id="editCargoName" placeholder="Ej: Electrolux...">
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Tipo</label>
+                    <select id="editCargoType">
+                        <option value="live">Live</option>
+                        <option value="drop">Drop & Hook</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Ruta</label>
+                    <select id="editCargoRoute">
+                        <option value="Orlando">Orlando</option>
+                        <option value="Tampa">Tampa</option>
+                        <option value="Plant City">Plant City</option>
+                        <option value="Local">Local</option>
+                        <option value="Palatka">Palatka</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Pago ($)</label>
+                    <input type="number" id="editCargoPay" placeholder="525">
+                </div>
+                <div class="form-group">
+                    <label>Millas</label>
+                    <input type="number" id="editCargoMiles" placeholder="360">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Peso (lbs)</label>
+                    <input type="number" id="editCargoWeight" placeholder="10000">
+                </div>
+                <div class="form-group">
+                    <label>MPG</label>
+                    <input type="number" step="0.1" id="editCargoMPG" placeholder="7.0">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="saveEditedCargo()">Guardar Cambios</button>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEYS = { CARGOS: 'truckTracker_cargos', TODAY_LOGS: 'truckTracker_todayLogs', SETTINGS: 'truckTracker_settings', HISTORICAL: 'truckTracker_historical' };
+        const initialCargos = [
+            { id: 1, name: 'Electrolux', type: 'drop', route: 'Orlando', pay: 525, miles: 360, weight: 11500, mpg: 7, tag: 'orlando' },
+            { id: 2, name: 'Tampa Plant City', type: 'live', route: 'Plant City', pay: 700, miles: 415, weight: 40000, mpg: 7.3, tag: 'tampa' },
+            { id: 3, name: 'Pepper', type: 'drop', route: 'Local', pay: 100, miles: 17, weight: 0, mpg: 7, tag: 'local' },
+            { id: 4, name: 'Unliver', type: 'drop', route: 'Local', pay: 105, miles: 17, weight: 0, mpg: 7, tag: 'local' },
+            { id: 5, name: 'Ryder', type: 'live', route: 'Local', pay: 130, miles: 17, weight: 0, mpg: 7, tag: 'local' },
+            { id: 6, name: 'Palatka', type: 'drop', route: 'Palatka', pay: 230, miles: 120, weight: 0, mpg: 7, tag: 'local' }
+        ];
+        let appState = { cargos: [], todayLoads: [], todayLogs: [], settings: { defaultMPG: 7, defaultDieselPrice: 3.50 }, historical: [] };
+        let editingDateKey = null;
+
+        function init() {
+            loadData();
+            renderCurrentDate();
+            renderSavedCargos();
+            renderTodayLoads();
+            renderCalcLoads();
+            loadSettings();
+            renderTodayLogs();
+            updateTodaySummary();
+            renderWeekIndicator();
+            document.getElementById('saveTodayBtn').onclick = saveTodayWork;
+
+            const today = new Date();
+            const isMonday = today.getDay() === 1;
+            document.getElementById('deductionsGroup').style.display = isMonday ? 'block' : 'none';
+            if (isMonday) {
+                document.getElementById('mondayDeductions').value = appState.settings.defaultMondayDeductions || 0;
+            }
+        }
+
+        function loadData() {
+            const savedCargos = localStorage.getItem(STORAGE_KEYS.CARGOS);
+            if (savedCargos) { appState.cargos = JSON.parse(savedCargos); }
+            else { appState.cargos = [...initialCargos]; saveCargos(); }
+            const todayKey = getTodayKey();
+            const savedLogs = localStorage.getItem(todayKey);
+            appState.todayLogs = savedLogs ? JSON.parse(savedLogs) : [];
+            const savedHistorical = localStorage.getItem(STORAGE_KEYS.HISTORICAL);
+            if (savedHistorical) appState.historical = JSON.parse(savedHistorical);
+            const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+            if (savedSettings) appState.settings = JSON.parse(savedSettings);
+        }
+
+        function saveCargos() { localStorage.setItem(STORAGE_KEYS.CARGOS, JSON.stringify(appState.cargos)); }
+        function saveTodayLogs() {
+            localStorage.setItem(getTodayKey(), JSON.stringify(appState.todayLogs));
+            const todayKey = getTodayKey();
+            appState.historical = appState.historical.filter(h => h.dateKey !== todayKey);
+            appState.todayLogs.forEach(log => {
+                appState.historical.push({ ...log, dateKey: todayKey });
+            });
+            localStorage.setItem(STORAGE_KEYS.HISTORICAL, JSON.stringify(appState.historical));
+        }
+        function saveSettings() {
+            appState.settings.defaultMPG = parseFloat(document.getElementById('defaultMPG').value) || 7;
+            appState.settings.defaultDieselPrice = parseFloat(document.getElementById('defaultDieselPrice').value) || 3.50;
+            appState.settings.defaultMondayDeductions = parseFloat(document.getElementById('defaultMondayDeductions').value) || 0;
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appState.settings));
+        }
+        function getTodayKey() { const today = new Date(); return `truckTracker_${today.getFullYear()}_${today.getMonth() + 1}_${today.getDate()}`; }
+
+        function getWeekNumber(date) {
+            const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        }
+
+        function renderWeekIndicator() {
+            const now = new Date();
+            const weekNumber = getWeekNumber(now);
+            document.getElementById('weekNumber').textContent = `Semana ${weekNumber}`;
+            const weekDaysContainer = document.getElementById('weekDays');
+            const days = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+            const dayNames = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+            const todayIndex = now.getDay() === 0 ? 6 : now.getDay() - 1;
+            const startOfWeek = new Date(now);
+            startOfWeek.setDate(now.getDate() - todayIndex);
+            weekDaysContainer.innerHTML = days.map((day, index) => {
+                const isToday = index === todayIndex;
+                const currentDate = new Date(startOfWeek);
+                currentDate.setDate(startOfWeek.getDate() + index);
+                const dateStr = `${currentDate.getFullYear()}_${currentDate.getMonth() + 1}_${currentDate.getDate()}`;
+                return `<div class="week-day ${isToday ? 'today' : ''}" onclick="showDayRecords('${dateStr}', '${dayNames[index]}', ${index})">${day}</div>`;
+            }).join('');
+        }
+
+        function showDayRecords(dateKey, dayName, dayIndex) {
+            const savedLogs = localStorage.getItem(`truckTracker_${dateKey}`);
+            const logs = savedLogs ? JSON.parse(savedLogs) : [];
+            document.getElementById('dayRecordsTitle').textContent = `${dayName}`;
+            const container = document.getElementById('dayRecordsList');
+            if (logs.length === 0) { container.innerHTML = '<div class="empty-state"><p>No hay registros para este día</p></div>'; }
+            else {
+                let totalMiles = 0, totalPay = 0, totalFuel = 0, totalGallons = 0;
+                container.innerHTML = '';
+                logs.forEach((log, index) => {
+                    totalMiles += log.miles;
+                    totalPay += log.totalPay;
+                    totalFuel += log.fuelCost;
+                    totalGallons += log.gallons;
+                    const div = document.createElement('div');
+                    div.className = 'cargo-item';
+                    div.style.flexDirection = 'column';
+                    div.style.alignItems = 'flex-start';
+                    div.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 8px;">
+                            <div><div class="cargo-name">${log.miles} millas</div><div class="cargo-details">${log.loads.map(l => l.name).join(', ') || 'Sin cargas'}</div></div>
+                            <div style="text-align: right;"><div class="cargo-price">$${log.totalPay}</div><div class="cargo-details">Gas: $${log.fuelCost.toFixed(2)}</div></div>
+                        </div>
+                        <div style="display: flex; gap: 8px; width: 100%;">
+                            <button class="btn btn-outline btn-small" onclick="editLogFromDay('${dateKey}', ${index})" style="flex: 1;">Editar</button>
+                            <button class="btn btn-danger btn-small" onclick="deleteLogFromDay('${dateKey}', ${index})" style="flex: 1;">Eliminar</button>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+                const totalDiv = document.createElement('div');
+                totalDiv.className = 'stat-card';
+                totalDiv.style.marginTop = '12px';
+                totalDiv.innerHTML = `<div style="display: flex; justify-content: space-around; flex-wrap: wrap;"><div style="padding: 8px;"><div class="stat-value">${totalMiles}</div><div class="stat-label">Millas</div></div><div style="padding: 8px;"><div class="stat-value">$${totalPay.toFixed(0)}</div><div class="stat-label">Ingresos</div></div><div style="padding: 8px;"><div class="stat-value">$${(totalPay - totalFuel).toFixed(0)}</div><div class="stat-label">Ganancia</div></div><div style="padding: 8px;"><div class="stat-value">${totalGallons.toFixed(1)}</div><div class="stat-label">Galones</div></div></div>`;
+                container.appendChild(totalDiv);
+            }
+            document.getElementById('dayRecordsModal').classList.add('active');
+        }
+
+        function editLogFromDay(dateKey, logIndex) {
+            const savedLogs = localStorage.getItem(`truckTracker_${dateKey}`);
+            if (!savedLogs) return;
+            const logs = JSON.parse(savedLogs);
+            const log = logs[logIndex];
+            if (!log) return;
+            document.getElementById('startMiles').value = log.startMiles;
+            document.getElementById('endMiles').value = log.endMiles;
+            document.getElementById('dieselPrice').value = log.dieselPrice;
+            document.getElementById('gallonsUsed').value = log.gallons;
+            appState.todayLoads = [...log.loads];
+            renderTodayLoads();
+            closeDayRecordsModal();
+            switchTab('dashboard', document.querySelector('.nav-item'));
+            document.querySelector('.card').scrollIntoView({ behavior: 'smooth' });
+            const saveBtn = document.getElementById('saveTodayBtn');
+            saveBtn.textContent = 'Actualizar Registro';
+            saveBtn.onclick = function() { updateTodayWorkFromDay(dateKey, logIndex); };
+            editingDateKey = dateKey;
+            alert('Editando registro. Modifica los datos y selecciona "Actualizar Registro" cuandoTermines.');
+        }
+
+        function updateTodayWorkFromDay(dateKey, logIndex) {
+            const startMiles = parseFloat(document.getElementById('startMiles').value) || 0;
+            const endMiles = parseFloat(document.getElementById('endMiles').value) || 0;
+            const dieselPrice = parseFloat(document.getElementById('dieselPrice').value) || 0;
+            const gallons = parseFloat(document.getElementById('gallonsUsed').value) || 0;
+            if (startMiles === 0 || endMiles === 0) { alert('Por favor ingresa el millaje inicial y final'); return; }
+            const miles = endMiles - startMiles;
+            const fuelCost = gallons * dieselPrice;
+            let totalPay = 0, estimatedFuel = 0;
+            appState.todayLoads.forEach(load => { totalPay += load.pay; estimatedFuel += load.miles / load.mpg; });
+            const savedLogs = localStorage.getItem(`truckTracker_${dateKey}`);
+            if (savedLogs) {
+                const logs = JSON.parse(savedLogs);
+                const originalLog = logs[logIndex];
+                if (originalLog) {
+                    const log = {
+                        id: Date.now(),
+                        startMiles,
+                        endMiles,
+                        miles,
+                        loads: [...appState.todayLoads],
+                        dieselPrice,
+                        gallons,
+                        fuelCost,
+                        totalPay,
+                        estimatedFuel,
+                        profit: totalPay - fuelCost,
+                        date: originalLog.date,
+                        dateKey: `truckTracker_${dateKey}`
+                    };
+                    logs[logIndex] = log;
+                    localStorage.setItem(`truckTracker_${dateKey}`, JSON.stringify(logs));
+                    const historicalIndex = appState.historical.findIndex(h => h.dateKey === `truckTracker_${dateKey}`);
+                    if (historicalIndex !== -1) {
+                        appState.historical[historicalIndex] = log;
+                        localStorage.setItem(STORAGE_KEYS.HISTORICAL, JSON.stringify(appState.historical));
+                    }
+                }
+            }
+            saveTodayLogs();
+            renderTodayLogs();
+            updateTodaySummary();
+            document.getElementById('startMiles').value = '';
+            document.getElementById('endMiles').value = '';
+            document.getElementById('gallonsUsed').value = '';
+            appState.todayLoads = [];
+            renderTodayLoads();
+            const saveBtn = document.getElementById('saveTodayBtn');
+            saveBtn.textContent = 'Guardar Registro';
+            saveBtn.onclick = saveTodayWork;
+            editingDateKey = null;
+            alert('Registro actualizado exitosamente!');
+        }
+
+        function deleteLogFromDay(dateKey, logIndex) {
+            if (confirm('Eliminar este registro?')) {
+                const savedLogs = localStorage.getItem(`truckTracker_${dateKey}`);
+                if (savedLogs) { 
+                    const logs = JSON.parse(savedLogs); 
+                    logs.splice(logIndex, 1); 
+                    localStorage.setItem(`truckTracker_${dateKey}`, JSON.stringify(logs)); 
+                    if (dateKey === getTodayKey()) {
+                        appState.todayLogs = logs;
+                    }
+                    loadHistoricalData();
+                    closeDayRecordsModal();
+                    renderTodayLogs();
+                    updateTodaySummary();
+                }
+            }
+        }
+
+        function closeDayRecordsModal() { document.getElementById('dayRecordsModal').classList.remove('active'); }
+        function closeModal() { document.getElementById('loadModal').classList.remove('active'); }
+        function closeLogOptionsModal() { document.getElementById('logOptionsModal').classList.remove('active'); }
+        function closeEditCargoModal() { document.getElementById('editCargoModal').classList.remove('active'); }
+        document.getElementById('dayRecordsModal').addEventListener('click', function(e) { if (e.target === this) closeDayRecordsModal(); });
+        document.getElementById('loadModal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+        document.getElementById('logOptionsModal').addEventListener('click', function(e) { if (e.target === this) closeLogOptionsModal(); });
+        document.getElementById('editCargoModal').addEventListener('click', function(e) { if (e.target === this) closeEditCargoModal(); });
+
+        function renderCurrentDate() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('es-ES', options);
+        }
+
+        function switchTab(tabName, navItem) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            navItem.classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+        }
+
+        function renderSavedCargos(cargosToRender = null) {
+            const container = document.getElementById('savedCargos');
+            container.innerHTML = '';
+            const cargos = cargosToRender || appState.cargos;
+            
+            if (cargos.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No hay cargas guardadas</p></div>';
+                return;
+            }
+            
+            cargos.forEach(cargo => {
+                const div = document.createElement('div');
+                div.className = 'cargo-item';
+                div.innerHTML = `
+                    <div class="cargo-info">
+                        <div class="cargo-name">${cargo.name}</div>
+                        <div class="cargo-details">
+                            <span class="tag tag-${cargo.tag}">${cargo.route}</span>
+                            <span class="tag tag-${cargo.type === 'live' ? 'live' : 'drop'}">${cargo.type === 'live' ? 'Live' : 'Drop'}</span>
+                            ${cargo.miles} mi
+                        </div>
+                    </div>
+                    <div class="cargo-price">$${cargo.pay}</div>
+                    <div class="action-buttons">
+                        <button class="btn btn-outline btn-small" onclick="editCargo(${cargo.id})">Editar</button>
+                        <button class="delete-btn" onclick="deleteCargo(${cargo.id})">X</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function filterCargos() {
+            const searchTerm = document.getElementById('cargoSearch').value.toLowerCase().trim();
+            const resultsCount = document.getElementById('resultsCount');
+            
+            if (!searchTerm) {
+                resultsCount.textContent = '';
+                renderSavedCargos();
+                return;
+            }
+            
+            const filteredCargos = appState.cargos.filter(cargo => 
+                cargo.name.toLowerCase().includes(searchTerm) ||
+                cargo.route.toLowerCase().includes(searchTerm) ||
+                cargo.type.toLowerCase().includes(searchTerm)
+            );
+            
+            if (filteredCargos.length === 0) {
+                resultsCount.textContent = 'No se encontraron resultados';
+            } else {
+                resultsCount.textContent = `${filteredCargos.length} resultado${filteredCargos.length !== 1 ? 's' : ''}`;
+            }
+            
+            renderSavedCargos(filteredCargos);
+        }
+
+        function clearCargoSearch() {
+            document.getElementById('cargoSearch').value = '';
+            document.getElementById('resultsCount').textContent = '';
+            renderSavedCargos();
+        }
+
+        function addNewCargo() {
+            const name = document.getElementById('newCargoName').value.trim();
+            if (!name) { alert('Por favor ingresa un nombre para la carga'); return; }
+            const type = document.getElementById('newCargoType').value;
+            const route = document.getElementById('newCargoRoute').value;
+            const pay = parseFloat(document.getElementById('newCargoPay').value) || 0;
+            const miles = parseFloat(document.getElementById('newCargoMiles').value) || 0;
+            const weight = parseFloat(document.getElementById('newCargoWeight').value) || 0;
+            const mpg = parseFloat(document.getElementById('newCargoMPG').value) || 7;
+            const newCargo = { id: Date.now(), name, type, route, pay, miles, weight, mpg, tag: route.toLowerCase().replace(' ', '-') };
+            appState.cargos.push(newCargo);
+            saveCargos();
+            renderSavedCargos();
+            renderCalcLoads();
+            document.getElementById('newCargoName').value = '';
+            document.getElementById('newCargoPay').value = '';
+            document.getElementById('newCargoMiles').value = '';
+            document.getElementById('newCargoWeight').value = '';
+            alert('Carga agregada exitosamente!');
+        }
+
+        function deleteCargo(id) { 
+            if (confirm('Eliminar esta carga?')) { 
+                appState.cargos = appState.cargos.filter(c => c.id !== id); 
+                saveCargos(); 
+                renderSavedCargos(); 
+                renderCalcLoads(); 
+            } 
+        }
+
+        function editCargo(id) {
+            const cargo = appState.cargos.find(c => c.id === id);
+            if (!cargo) return;
+            
+            document.getElementById('editCargoId').value = cargo.id;
+            document.getElementById('editCargoName').value = cargo.name;
+            document.getElementById('editCargoType').value = cargo.type;
+            document.getElementById('editCargoRoute').value = cargo.route;
+            document.getElementById('editCargoPay').value = cargo.pay;
+            document.getElementById('editCargoMiles').value = cargo.miles;
+            document.getElementById('editCargoWeight').value = cargo.weight;
+            document.getElementById('editCargoMPG').value = cargo.mpg;
+            
+            document.getElementById('editCargoModal').classList.add('active');
+        }
+
+        function saveEditedCargo() {
+            const id = parseInt(document.getElementById('editCargoId').value);
+            if (!id) return;
+            
+            const name = document.getElementById('editCargoName').value.trim();
+            if (!name) { alert('Por favor ingresa un nombre para la carga'); return; }
+            
+            const type = document.getElementById('editCargoType').value;
+            const route = document.getElementById('editCargoRoute').value;
+            const pay = parseFloat(document.getElementById('editCargoPay').value) || 0;
+            const miles = parseFloat(document.getElementById('editCargoMiles').value) || 0;
+            const weight = parseFloat(document.getElementById('editCargoWeight').value) || 0;
+            const mpg = parseFloat(document.getElementById('editCargoMPG').value) || 7;
+            
+            const cargoIndex = appState.cargos.findIndex(c => c.id === id);
+            if (cargoIndex !== -1) {
+                appState.cargos[cargoIndex] = {
+                    ...appState.cargos[cargoIndex],
+                    name,
+                    type,
+                    route,
+                    pay,
+                    miles,
+                    weight,
+                    mpg,
+                    tag: route.toLowerCase().replace(' ', '-')
+                };
+                saveCargos();
+                renderSavedCargos();
+                renderCalcLoads();
+                closeEditCargoModal();
+                alert('Carga actualizada exitosamente!');
+            }
+        }
+
+        let modalMode = 'today';
+        function addTodayLoad() { modalMode = 'today'; renderModalLoadsWithQuantity(); document.getElementById('loadModal').classList.add('active'); }
+        function addCalcLoad() { modalMode = 'calc'; renderModalLoads(); document.getElementById('loadModal').classList.add('active'); }
+
+        function renderModalLoads() {
+            const container = document.getElementById('modalLoadList');
+            container.innerHTML = '';
+            appState.cargos.forEach(cargo => {
+                const div = document.createElement('div');
+                div.className = 'cargo-item';
+                div.style.cursor = 'pointer';
+                div.onclick = () => selectCargo(cargo);
+                div.innerHTML = `<div class="cargo-info"><div class="cargo-name">${cargo.name}</div><div class="cargo-details">${cargo.miles} mi | $${cargo.pay}</div></div><div class="cargo-price">+</div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function renderModalLoadsWithQuantity() {
+            const container = document.getElementById('modalLoadList');
+            container.innerHTML = '';
+            appState.cargos.forEach(cargo => {
+                const div = document.createElement('div');
+                div.className = 'cargo-item';
+                div.innerHTML = `<div class="cargo-info"><div class="cargo-name">${cargo.name}</div><div class="cargo-details">${cargo.miles} mi | $${cargo.pay}</div></div><div style="display: flex; align-items: center; gap: 8px;"><input type="number" id="qty-${cargo.id}" value="1" min="1" max="99" style="width: 60px; padding: 8px; border-radius: 8px; border: 1px solid var(--gray-200); text-align: center;"><button class="btn btn-success btn-small" onclick="selectCargoWithQuantity(${cargo.id})">+</button></div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function selectCargoWithQuantity(cargoId) {
+            const cargo = appState.cargos.find(c => c.id === cargoId);
+            const qty = parseInt(document.getElementById(`qty-${cargoId}`).value) || 1;
+            for (let i = 0; i < qty; i++) appState.todayLoads.push({...cargo, id: Date.now() + i});
+            renderTodayLoads();
+            closeModal();
+        }
+
+        function selectCargo(cargo) {
+            if (modalMode === 'today') { appState.todayLoads.push({...cargo, id: Date.now()}); renderTodayLoads(); }
+            else { appState.calcSelectedLoads = appState.calcSelectedLoads || []; appState.calcSelectedLoads.push({...cargo}); renderCalcLoads(); }
+            closeModal();
+        }
+
+        function renderTodayLoads() {
+            const container = document.getElementById('todayLoads');
+            container.innerHTML = '';
+            const grouped = {};
+            appState.todayLoads.forEach(load => { if (!grouped[load.name]) grouped[load.name] = { count: 0, miles: load.miles, pay: load.pay }; grouped[load.name].count++; });
+            Object.keys(grouped).forEach(name => {
+                const group = grouped[name];
+                const div = document.createElement('div');
+                div.className = 'cargo-item';
+                div.innerHTML = `<div class="cargo-info"><div class="cargo-name">${group.count > 1 ? group.count + 'x ' + name : name}</div><div class="cargo-details">${group.count * group.miles} mi total | $${group.count * group.pay}</div></div>
+                    <div style="display: flex; gap: 4px;">
+                        <button class="btn btn-success btn-small" onclick="addOneTodayLoad('${name}')">+</button>
+                        <button class="btn btn-outline btn-small" onclick="reduceTodayLoad('${name}')">-</button>
+                        <button class="delete-btn" onclick="showRemoveOptions('${name}', ${group.count})">X</button>
+                    </div>`;
+                container.appendChild(div);
+            });
+            document.getElementById('dieselPrice').value = appState.settings.defaultDieselPrice;
+        }
+
+        function addOneTodayLoad(name) {
+            const cargo = appState.todayLoads.find(load => load.name === name);
+            if (cargo) {
+                appState.todayLoads.push({...cargo, id: Date.now()});
+                renderTodayLoads();
+            }
+        }
+
+        function reduceTodayLoad(name) { const index = appState.todayLoads.findIndex(load => load.name === name); if (index !== -1) { appState.todayLoads.splice(index, 1); renderTodayLoads(); } }
+        function showRemoveOptions(name, count) {
+            if (count === 1) { if (confirm(`Eliminar "${name}"?`)) removeTodayLoadByName(name); }
+            else { const result = prompt(`¿Cuántas "${name}" eliminar? (Tienes ${count}):`); const qty = parseInt(result); if (qty && qty > 0 && qty <= count) { for (let i = 0; i < qty; i++) { const idx = appState.todayLoads.findIndex(load => load.name === name); if (idx !== -1) appState.todayLoads.splice(idx, 1); } renderTodayLoads(); } } }
+        function removeTodayLoadByName(name) { appState.todayLoads = appState.todayLoads.filter(load => load.name !== name); renderTodayLoads(); }
+        function removeCalcLoad(index) { appState.calcSelectedLoads.splice(index, 1); renderCalcLoads(); }
+        function renderCalcLoads() {
+            const container = document.getElementById('calcLoads');
+            container.innerHTML = '';
+            const loads = appState.calcSelectedLoads || [];
+            loads.forEach((load, index) => {
+                const div = document.createElement('div');
+                div.className = 'cargo-item';
+                div.innerHTML = `<div class="cargo-info"><div class="cargo-name">${load.name}</div><div class="cargo-details">${load.miles} mi | $${load.pay}</div></div><button class="delete-btn" onclick="removeCalcLoad(${index})">X</button>`;
+                container.appendChild(div);
+            });
+            if (loads.length > 0) document.getElementById('calcDieselPrice').value = appState.settings.defaultDieselPrice;
+        }
+
+        function saveTodayWork() {
+            const startMiles = parseFloat(document.getElementById('startMiles').value) || 0;
+            const endMiles = parseFloat(document.getElementById('endMiles').value) || 0;
+            const dieselPrice = parseFloat(document.getElementById('dieselPrice').value) || 0;
+            const gallons = parseFloat(document.getElementById('gallonsUsed').value) || 0;
+            const mondayDeductions = parseFloat(document.getElementById('mondayDeductions').value) || 0;
+            if (startMiles === 0 || endMiles === 0) { alert('Por favor ingresa el millaje inicial y final'); return; }
+            const miles = endMiles - startMiles;
+            const fuelCost = gallons * dieselPrice;
+            let totalPay = 0, estimatedFuel = 0;
+            appState.todayLoads.forEach(load => { totalPay += load.pay; estimatedFuel += load.miles / load.mpg; });
+            const profit = totalPay - fuelCost - mondayDeductions;
+            const log = { id: Date.now(), startMiles, endMiles, miles, loads: [...appState.todayLoads], dieselPrice, gallons, fuelCost, totalPay, estimatedFuel, profit, deductions: mondayDeductions, date: new Date().toISOString() };
+            appState.todayLogs.push(log);
+            appState.historical.push({ ...log, dateKey: getTodayKey() });
+            localStorage.setItem(STORAGE_KEYS.HISTORICAL, JSON.stringify(appState.historical));
+            saveTodayLogs();
+            renderTodayLogs();
+            updateTodaySummary();
+            document.getElementById('startMiles').value = '';
+            document.getElementById('endMiles').value = '';
+            document.getElementById('gallonsUsed').value = '';
+            document.getElementById('mondayDeductions').value = '';
+            appState.todayLoads = [];
+            renderTodayLoads();
+            alert('Registro guardado exitosamente!');
+        }
+
+        function renderTodayLogs() {
+            const container = document.getElementById('todayLogs');
+            if (appState.todayLogs.length === 0) { container.innerHTML = '<div class="empty-state"><p>No hay registros hoy</p></div>'; return; }
+            container.innerHTML = '';
+            appState.todayLogs.forEach((log) => {
+                const div = document.createElement('div');
+                div.className = 'log-item';
+                div.innerHTML = `
+                    <div onclick="showLogOptionsDirect(${log.id})" style="flex:1;cursor:pointer;">
+                        <div class="cargo-name">${log.miles} milla${log.miles !== 1 ? 's' : ''}</div>
+                        <div class="cargo-details">${log.loads.map(l => l.name).join(', ') || 'Sin cargas'}</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div class="cargo-price">$${log.totalPay}</div>
+                        <div class="cargo-details">Gas: $${log.fuelCost.toFixed(2)}</div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function showLogOptionsDirect(logId) {
+            const log = appState.todayLogs.find(l => l.id === logId);
+            if (!log) return;
+            document.getElementById('logOptionsTitle').textContent = `Registro de ${log.miles} milla${log.miles !== 1 ? 's' : ''}`;
+            const container = document.getElementById('logOptionsList');
+            container.innerHTML = '';
+
+            const div = document.createElement('div');
+            div.className = 'cargo-item';
+            div.style.flexDirection = 'column';
+            div.style.alignItems = 'flex-start';
+            div.innerHTML = `
+                <div style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 8px;">
+                    <div><div class="cargo-name">${log.miles} milla${log.miles !== 1 ? 's' : ''}</div><div class="cargo-details">${log.loads.map(l => l.name).join(', ') || 'Sin cargas'}</div></div>
+                    <div style="text-align: right;"><div class="cargo-price">$${log.totalPay}</div><div class="cargo-details">Gas: $${log.fuelCost.toFixed(2)}</div></div>
+                </div>
+                <div style="display: flex; gap: 8px; width: 100%;">
+                    <button id="btn-edit-${logId}" class="btn btn-outline btn-small" style="flex: 1;">Editar</button>
+                    <button id="btn-delete-${logId}" class="btn btn-danger btn-small" style="flex: 1;">Eliminar</button>
+                </div>
+            `;
+            container.appendChild(div);
+
+            const editBtn = document.getElementById(`btn-edit-${logId}`);
+            const deleteBtn = document.getElementById(`btn-delete-${logId}`);
+
+            if (!editBtn._hasClickListener) {
+                editBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    editTodayLogDirect(logId);
+                });
+                editBtn._hasClickListener = true;
+            }
+
+            if (!deleteBtn._hasClickListener) {
+                deleteBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    deleteTodayLogDirect(logId);
+                });
+                deleteBtn._hasClickListener = true;
+            }
+
+            document.getElementById('logOptionsModal').classList.add('active');
+        }
+
+        function editTodayLogDirect(logId) {
+            const logIndex = appState.todayLogs.findIndex(l => l.id === logId);
+            const log = appState.todayLogs[logIndex];
+            if (!log || logIndex === -1) return;
+            closeLogOptionsModal();
+            document.getElementById('startMiles').value = log.startMiles;
+            document.getElementById('endMiles').value = log.endMiles;
+            document.getElementById('dieselPrice').value = log.dieselPrice;
+            document.getElementById('gallonsUsed').value = log.gallons;
+            appState.todayLoads = [...log.loads];
+            renderTodayLoads();
+            const saveBtn = document.getElementById('saveTodayBtn');
+            saveBtn.textContent = 'Actualizar Registro';
+            saveBtn.onclick = function() { updateTodayLogDirect(logId); };
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            alert('Editando registro. Modifica los datos y selecciona "Actualizar Registro" cuando Termines.');
+        }
+
+        function updateTodayLogDirect(logId) {
+            const logIndex = appState.todayLogs.findIndex(l => l.id === logId);
+            if (logIndex === -1) { alert('Error: no se encontró el registro'); return; }
+            const originalLog = appState.todayLogs[logIndex];
+            const startMiles = parseFloat(document.getElementById('startMiles').value) || 0;
+            const endMiles = parseFloat(document.getElementById('endMiles').value) || 0;
+            const dieselPrice = parseFloat(document.getElementById('dieselPrice').value) || 0;
+            const gallons = parseFloat(document.getElementById('gallonsUsed').value) || 0;
+            if (startMiles === 0 || endMiles === 0) { alert('Por favor ingresa el millaje inicial y final'); return; }
+            const miles = endMiles - startMiles;
+            const fuelCost = gallons * dieselPrice;
+            let totalPay = 0, estimatedFuel = 0;
+            appState.todayLoads.forEach(load => { totalPay += load.pay; estimatedFuel += load.miles / load.mpg; });
+            const updatedLog = {
+                id: originalLog.id,
+                startMiles,
+                endMiles,
+                miles,
+                loads: [...appState.todayLoads],
+                dieselPrice,
+                gallons,
+                fuelCost,
+                totalPay,
+                estimatedFuel,
+                profit: totalPay - fuelCost,
+                date: originalLog.date
+            };
+            appState.todayLogs[logIndex] = updatedLog;
+            saveTodayLogs();
+            renderTodayLogs();
+            updateTodaySummary();
+            document.getElementById('startMiles').value = '';
+            document.getElementById('endMiles').value = '';
+            document.getElementById('gallonsUsed').value = '';
+            appState.todayLoads = [];
+            renderTodayLoads();
+            const saveBtn = document.getElementById('saveTodayBtn');
+            saveBtn.textContent = 'Guardar Registro';
+            saveBtn.onclick = saveTodayWork;
+            alert('Registro actualizado exitosamente!');
+        }
+
+        function deleteTodayLogDirect(logId) {
+            if (confirm('Eliminar este registro?')) {
+                const logIndex = appState.todayLogs.findIndex(l => l.id === logId);
+                if (logIndex === -1) return;
+                closeLogOptionsModal();
+                appState.todayLogs.splice(logIndex, 1);
+                saveTodayLogs();
+                renderTodayLogs();
+                updateTodaySummary();
+            }
+        }
+
+        function updateTodaySummary() {
+            let totalMiles = 0, totalFuel = 0, totalEarnings = 0, totalDeductions = 0;
+            appState.todayLogs.forEach(log => {
+                totalMiles += log.miles;
+                totalFuel += log.fuelCost;
+                totalEarnings += log.totalPay;
+                totalDeductions += log.deductions || 0;
+            });
+            document.getElementById('todayMiles').textContent = totalMiles;
+            document.getElementById('todayFuel').textContent = `$${totalFuel.toFixed(2)}`;
+            document.getElementById('todayEarnings').textContent = `$${totalEarnings.toFixed(2)}`;
+            document.getElementById('todayProfit').textContent = `$${(totalEarnings - totalFuel - totalDeductions).toFixed(2)}`;
+        }
+
+        function calculateEstimate() {
+            const loads = appState.calcSelectedLoads || [];
+            if (loads.length === 0) { alert('Agrega al menos una carga'); return; }
+            const dieselPrice = parseFloat(document.getElementById('calcDieselPrice').value) || 3.50;
+            let totalMiles = 0, totalPay = 0, totalFuel = 0;
+            loads.forEach(load => { totalMiles += load.miles; totalPay += load.pay; totalFuel += load.miles / load.mpg; });
+            const totalCost = totalFuel * dieselPrice;
+            const profit = totalPay - totalCost;
+            const avgMPG = totalMiles / totalFuel;
+            document.getElementById('estTotalMiles').textContent = totalMiles;
+            document.getElementById('estTotalPay').textContent = `$${totalPay}`;
+            document.getElementById('estFuelCost').textContent = `$${totalCost.toFixed(2)}`;
+            document.getElementById('estProfit').textContent = `$${profit.toFixed(2)}`;
+            document.getElementById('estMPG').textContent = avgMPG.toFixed(1);
+            document.getElementById('estimateResults').style.display = 'block';
+        }
+
+        function showReport(period) {
+            const now = new Date();
+            let startDate, endDate, title = '';
+            switch(period) {
+                case 'day': startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate()); endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1); title = 'Informe de Hoy'; break;
+                case 'week': const dayOfWeek = now.getDay(); startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek); endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (7 - dayOfWeek)); title = `Semana del ${startDate.toLocaleDateString('es-ES')}`; break;
+                case 'month': startDate = new Date(now.getFullYear(), now.getMonth(), 1); endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0); title = `Mes de ${now.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}`; break;
+                case 'year': startDate = new Date(now.getFullYear(), 0, 1); endDate = new Date(now.getFullYear(), 11, 31); title = `Año ${now.getFullYear()}`; break;
+            }
+            document.getElementById('reportTitle').textContent = title;
+            const logs = appState.historical.filter(log => { const logDate = new Date(log.date); return logDate >= startDate && logDate <= endDate; });
+            renderReport(logs);
+        }
+
+        function renderReport(logs) {
+            const container = document.getElementById('reportContent');
+            if (logs.length === 0) { container.innerHTML = '<div class="empty-state"><p>No hay registros en este período</p></div>'; return; }
+            let totalMiles = 0, totalFuel = 0, totalPay = 0, totalGallons = 0;
+            logs.forEach(log => { totalMiles += log.miles; totalFuel += log.fuelCost; totalPay += log.totalPay; totalGallons += log.gallons; });
+            const profit = totalPay - totalFuel;
+            const avgMPG = totalGallons > 0 ? totalMiles / totalGallons : 0;
+            let html = `<div class="report-section"><div class="report-title">Resumen General</div><div class="grid-2"><div class="stat-card"><div class="stat-value">${totalMiles}</div><div class="stat-label">Millas Totales</div></div><div class="stat-card"><div class="stat-value">$${totalPay.toFixed(2)}</div><div class="stat-label">Ingresos</div></div><div class="stat-card"><div class="stat-value">$${totalFuel.toFixed(2)}</div><div class="stat-label">Combustible</div></div><div class="stat-card ${profit >= 0 ? 'success' : ''}"><div class="stat-value">$${profit.toFixed(2)}</div><div class="stat-label">Ganancia Neta</div></div></div></div>`;
+            html += `<div class="report-section"><div class="report-title">Consumo</div><div class="grid-2"><div class="stat-card"><div class="stat-value">${totalGallons.toFixed(1)}</div><div class="stat-label">Galones</div></div><div class="stat-card"><div class="stat-value">${avgMPG.toFixed(1)}</div><div class="stat-label">MPG Promedio</div></div></div></div>`;
+            const dailyLogs = {};
+            logs.forEach(log => { const dateKey = new Date(log.date).toLocaleDateString('es-ES'); if (!dailyLogs[dateKey]) dailyLogs[dateKey] = { miles: 0, pay: 0, fuel: 0 }; dailyLogs[dateKey].miles += log.miles; dailyLogs[dateKey].pay += log.totalPay; dailyLogs[dateKey].fuel += log.fuelCost; });
+            html += `<div class="report-section"><div class="report-title">Desglose Diario</div>`;
+            Object.entries(dailyLogs).forEach(([date, data]) => { const dailyProfit = data.pay - data.fuel; html += `<div class="comparison-row"><span>${date}</span><span>${data.miles} mi | $${data.pay.toFixed(2)} | Gas: $${data.fuel.toFixed(2)} | <strong class="${dailyProfit >= 0 ? 'diff-positive' : 'diff-negative'}">$${dailyProfit.toFixed(2)}</strong></span></div>`; });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function loadSettings() { 
+            document.getElementById('defaultMPG').value = appState.settings.defaultMPG; 
+            document.getElementById('defaultDieselPrice').value = appState.settings.defaultDieselPrice;
+            document.getElementById('defaultMondayDeductions').value = appState.settings.defaultMondayDeductions || 0;
+        }
+        function loadHistoricalData() { const savedHistorical = localStorage.getItem(STORAGE_KEYS.HISTORICAL); if (savedHistorical) appState.historical = JSON.parse(savedHistorical); }
+        function exportData() { const data = { cargos: appState.cargos, historical: appState.historical, settings: appState.settings, exportDate: new Date().toISOString() }; const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'truck-tracker-backup.json'; a.click(); URL.revokeObjectURL(url); alert('Datos exportados exitosamente!'); }
+        function clearAllData() { if (confirm('Estás seguro? Esto borrará todos los datos guardados.')) { localStorage.clear(); location.reload(); } }
+        init();
+    </script>
+</body>
+</html>
